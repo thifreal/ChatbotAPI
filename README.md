@@ -1,4 +1,4 @@
-# Chatbot API: 12 Rules for Life
+# Chatbot API: 
 
 ## 1. Overview
 
