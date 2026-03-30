@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Chatbot API Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans'; }
+    body { margin: 0; background: #0b1020; color: #e8ecff; }
+    .wrap { max-width: 860px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+    p.muted { color: #b7c0ff; margin-top: 0; }
+    form.card { background: #131a33; padding: 16px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
+    .row { display: flex; gap: 12px; margin-bottom: 12px; }
+    input, textarea, button, input[type="password"] {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a356b; background: #0f1630; color: #e8ecff;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { background: #18214a; }
+    .result { margin-top: 16px; background: #0f1630; border: 1px solid #2a356b; border-radius: 12px; padding: 12px; white-space: pre-wrap; }
+    .alert { background: #251a00; border: 1px solid #ffcc66; color: #ffd166; padding: 10px; border-radius: 8px; margin: 12px 0; }
+    .footer { color: #8f99e6; font-size: 0.9rem; margin-top: 24px; }
+    code { background: #0f1630; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Chatbot API Demo</h1>
+    <p class="muted">This page talks to your FastAPI backend. Health: <code>/health</code>. Chat: <code>/chat</code>.</p>
+
+    {% if need_key %}
+      <div class="alert">
+        Paste your API KEY from the nav bar above — we'll save it and continue.
+      </div>
+      {% if error %}
+        <div class="alert" style="border-color:#ff6b6b; color:#ffb0b0;">{{ error }}</div>
+      {% endif %}
+      <form class="card" action="/save_key" method="POST">
+        <div class="row">
+          <input
+            type="password"
+            name="AZURE_OPENAI_API_KEY"
+            placeholder="API KEY (e.g., c319353d-8a3e-4aa1-af39-e5537b881324)"
+            aria-label="Azure OpenAI API Key"
+            required
+          />
+        </div>
+        <div class="row">
+          <button type="submit">Save Key</button>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if not need_key %}
+      <form class="card" id="chatForm">
+        <div class="row">
+          <input id="userId" name="user_id" placeholder="Optional user id (e.g., demo123)" />
+        </div>
+        <div class="row">
+          <textarea id="message" name="message" placeholder="Type your question...">Hello there</textarea>
+        </div>
+        <div class="row">
+          <button type="submit">Send</button>
+        </div>
+      </form>
+
+      <div class="result" id="result">
+        <strong>Result:</strong><br>
+        <em>Waiting for a request…</em>
+      </div>
+
+      <script>
+        const form = document.getElementById('chatForm');
+        const out = document.getElementById('result');
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const userId = document.getElementById('userId').value.trim() || null;
+          const message = document.getElementById('message').value.trim();
+
+          if (!message) {
+            out.innerHTML = '<strong>Result:</strong><br>Please enter a message.';
+            return;
+          }
+
+          out.innerHTML = '<strong>Result:</strong><br>Sending…';
+
+          try {
+            const res = await fetch('/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ user_id: userId, message })
+            });
+
+            if (!res.ok) {
+              const err = await res.text();
+              out.innerHTML = `<strong>Result:</strong><br>Error ${res.status}: ${err}`;
+              return;
+            }
+
+            const data = await res.json();
+            out.innerHTML = `<strong>Model:</strong> ${data.model}<br><br>${data.reply}`;
+          } catch (err) {
+            out.innerHTML = `<strong>Result:</strong><br>Request failed: ${err}`;
+          }
+        });
+      </script>
+    {% endif %}
+
+    <div class="footer">
+      JSON API: <code>POST /chat</code> with <code>{"user_id":"demo","message":"Hello"}</code> · Docs: <code>/docs</code>
+    </div>
+  </div>
+</body>
+</html>
